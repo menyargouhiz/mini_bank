@@ -1,2 +1,2 @@
 {"seq": 1, "type": "INIT", "balances": {"A": 100, "B": 50}}
-{"seq": 2, "type": "TX", "id": "TX_001", "src": "A", "dst": "B", "amount": 30, "status": "OK", "ts": "2026-12-20T14:50:09.628126+00:00"}
+{"seq": 2, "type": "TX", "id": "TX_001", "src": "A", "dst": "B", "amount": 30, "status": "OK", "balances": {"A": 70, "B": 80}, "ts": "2026-12-20T14:58:07.449486+00:00"}

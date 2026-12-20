@@ -1,10 +1,8 @@
 """
 P3 - Transaction fantome : mini-banque TCP
-ETAPE 2 : protocole + journal + verrou + reprise apres redemarrage.
+ETAPE 3 : protocole + journal + verrou + reprise + idempotence + conflits.
 
-Ce que cette etape ne fait PAS encore (voir les etapes suivantes) :
-  - idempotence : une relance identique est traitee comme un nouveau virement
-  - refus des conflits d'identifiant
+Ce que cette etape ne fait PAS encore (voir l'etape suivante) :
   - points d'arret simules (--crash-at)
 """
 import argparse
@@ -22,6 +20,7 @@ class Bank:
         self.lock = threading.Lock()          # un seul virement traite a la fois
         self.balances = dict(INITIAL_BALANCES)
         self.seq = 0
+        self.processed = {}                   # id -> enregistrement du journal (ETAPE 3)
         # ETAPE 2 : on relit d'abord le journal existant pour retrouver l'etat
         self._recover(journal_path)
         # puis on l'ouvre en AJOUT ("a") : on n'efface plus jamais rien
@@ -63,12 +62,16 @@ class Bank:
         print(f"Reprise : {self.seq} enregistrements relus, soldes = {self.balances}", flush=True)
 
     def _apply(self, rec):
-        """Rejoue UN enregistrement du journal sur l'etat en memoire."""
+        """Rejoue UN enregistrement sur l'etat en memoire.
+        Meme fonction pour la reprise ET pour le fonctionnement normal :
+        l'etat en memoire est toujours le resultat du journal."""
         if rec["type"] == "INIT":
             self.balances = dict(rec["balances"])
-        elif rec["type"] == "TX" and rec["status"] == "OK":
-            self.balances[rec["src"]] -= rec["amount"]
-            self.balances[rec["dst"]] += rec["amount"]
+        elif rec["type"] == "TX":
+            if rec["status"] == "OK":
+                self.balances[rec["src"]] -= rec["amount"]
+                self.balances[rec["dst"]] += rec["amount"]
+            self.processed[rec["id"]] = rec   # on retient l'identifiant et son resultat
         self.seq = rec["seq"]
 
     # ---------- journal ----------
@@ -79,38 +82,51 @@ class Bank:
         self.journal.write(json.dumps(record) + "\n")
         self.journal.flush()                  # vide le tampon Python
         os.fsync(self.journal.fileno())       # force le systeme a ecrire sur disque
+        return record
 
     # ---------- operations ----------
     def transfer(self, req):
         tx_id, src, dst, amount = (req.get(k) for k in ("id", "src", "dst", "amount"))
 
-        # 1) validation du format (ces erreurs ne sont pas journalisees)
         if not isinstance(tx_id, str) or not tx_id:
             return {"status": "ERROR", "reason": "BAD_ID"}
-        if src not in self.balances or dst not in self.balances or src == dst:
-            return {"id": tx_id, "status": "ERROR", "reason": "BAD_ACCOUNT"}
-        if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
-            return {"id": tx_id, "status": "ERROR", "reason": "BAD_AMOUNT"}
 
         with self.lock:
-            # 2) decision metier
-            status = "OK" if self.balances[src] >= amount else "INSUFFICIENT_FUNDS"
+            # 1) identifiant deja traite ? (IDEMPOTENCE et CONFLITS)
+            known = self.processed.get(tx_id)
+            if known is not None:
+                if (known["src"], known["dst"], known["amount"]) == (src, dst, amount):
+                    # relance identique : on rend le resultat ENREGISTRE, sans rien refaire
+                    return {"id": tx_id, "status": known["status"],
+                            "balances": known["balances"], "replayed": True}
+                # meme id, autres donnees : refus, et aucun effet
+                return {"id": tx_id, "status": "REJECTED", "reason": "ID_CONFLICT"}
 
-            # 3) ecriture durable AVANT de toucher a la memoire
-            self._append({
+            # 2) validation du format (non journalisee, l'id n'est PAS consomme)
+            if src not in self.balances or dst not in self.balances or src == dst:
+                return {"id": tx_id, "status": "ERROR", "reason": "BAD_ACCOUNT"}
+            if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
+                return {"id": tx_id, "status": "ERROR", "reason": "BAD_AMOUNT"}
+
+            # 3) decision metier, et soldes qui en resulteraient
+            status = "OK" if self.balances[src] >= amount else "INSUFFICIENT_FUNDS"
+            new_balances = dict(self.balances)
+            if status == "OK":
+                new_balances[src] -= amount
+                new_balances[dst] += amount
+
+            # 4) ecriture durable : effet + resultat dans UNE seule ligne
+            record = self._append({
                 "type": "TX", "id": tx_id, "src": src, "dst": dst,
-                "amount": amount, "status": status,
+                "amount": amount, "status": status, "balances": new_balances,
                 "ts": datetime.now(timezone.utc).isoformat(),
             })
 
-            # 4) mise a jour de la memoire (seulement apres le fsync)
-            if status == "OK":
-                self.balances[src] -= amount
-                self.balances[dst] += amount
+            # 5) memoire mise a jour par la MEME fonction que la reprise
+            self._apply(record)
 
-            result = {"id": tx_id, "status": status,
-                      "balances": dict(self.balances)}
-        return result
+            return {"id": tx_id, "status": status,
+                    "balances": dict(self.balances), "replayed": False}
 
     def get_balances(self):
         with self.lock:
