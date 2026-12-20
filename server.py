@@ -1,9 +1,14 @@
 """
 P3 - Transaction fantome : mini-banque TCP
-ETAPE 3 : protocole + journal + verrou + reprise + idempotence + conflits.
+ETAPE 4 : protocole + journal + verrou + reprise + idempotence + conflits
+          + pannes simulees (--crash-at).
 
-Ce que cette etape ne fait PAS encore (voir l'etape suivante) :
-  - points d'arret simules (--crash-at)
+Points d'arret (arret BRUTAL avec os._exit, sans aucun nettoyage) :
+  BEFORE_LOG              avant l'ecriture dans le journal
+  TORN_WRITE              moitie de la ligne ecrite, puis arret
+  AFTER_LOG_BEFORE_REPLY  journal ecrit, mais reponse jamais envoyee (cas du sujet)
+  AFTER_REPLY             apres l'envoi de la reponse
+Option --crash-id TX_001 : ne planter que sur cet identifiant.
 """
 import argparse
 import json
@@ -13,10 +18,13 @@ import threading
 from datetime import datetime, timezone
 
 INITIAL_BALANCES = {"A": 100, "B": 50}
+CRASH_POINTS = ["BEFORE_LOG", "TORN_WRITE", "AFTER_LOG_BEFORE_REPLY", "AFTER_REPLY"]
 
 
 class Bank:
-    def __init__(self, journal_path):
+    def __init__(self, journal_path, crash_at=None, crash_id=None):
+        self.crash_at = crash_at              # ETAPE 4 : point de panne voulu
+        self.crash_id = crash_id              # None = premier nouveau virement
         self.lock = threading.Lock()          # un seul virement traite a la fois
         self.balances = dict(INITIAL_BALANCES)
         self.seq = 0
@@ -75,14 +83,32 @@ class Bank:
         self.seq = rec["seq"]
 
     # ---------- journal ----------
-    def _append(self, record):
+    def _append(self, record, torn=False):
         """Ecrit UNE ligne JSON et force l'ecriture sur le disque (fsync)."""
         self.seq += 1
         record = {"seq": self.seq, **record}
-        self.journal.write(json.dumps(record) + "\n")
+        line = json.dumps(record) + "\n"
+        if torn:                              # panne simulee en pleine ecriture
+            self.journal.write(line[: len(line) // 2])
+            self.journal.flush()
+            os.fsync(self.journal.fileno())
+            self._die("TORN_WRITE")
+        self.journal.write(line)
         self.journal.flush()                  # vide le tampon Python
         os.fsync(self.journal.fileno())       # force le systeme a ecrire sur disque
         return record
+
+    # ---------- pannes simulees (ETAPE 4) ----------
+    def _is_crash(self, point, tx_id):
+        return self.crash_at == point and self.crash_id in (None, tx_id)
+
+    def _maybe_crash(self, point, tx_id):
+        if self._is_crash(point, tx_id):
+            self._die(point)
+
+    def _die(self, point):
+        print(f"*** PANNE SIMULEE au point {point} ***", flush=True)
+        os._exit(1)                           # arret brutal : pas de fermeture, pas de nettoyage
 
     # ---------- operations ----------
     def transfer(self, req):
@@ -116,17 +142,24 @@ class Bank:
                 new_balances[dst] += amount
 
             # 4) ecriture durable : effet + resultat dans UNE seule ligne
+            self._maybe_crash("BEFORE_LOG", tx_id)
             record = self._append({
                 "type": "TX", "id": tx_id, "src": src, "dst": dst,
                 "amount": amount, "status": status, "balances": new_balances,
                 "ts": datetime.now(timezone.utc).isoformat(),
-            })
+            }, torn=self._is_crash("TORN_WRITE", tx_id))
 
             # 5) memoire mise a jour par la MEME fonction que la reprise
             self._apply(record)
 
-            return {"id": tx_id, "status": status,
+            # PANNE : effet deja durable, mais le client n'aura aucune reponse
+            self._maybe_crash("AFTER_LOG_BEFORE_REPLY", tx_id)
+
+            resp = {"id": tx_id, "status": status,
                     "balances": dict(self.balances), "replayed": False}
+            if self._is_crash("AFTER_REPLY", tx_id):
+                resp["_die"] = True           # marque interne : arret apres l'envoi
+            return resp
 
     def get_balances(self):
         with self.lock:
@@ -148,8 +181,11 @@ def handle_client(conn, bank):
                     resp = {"status": "ERROR", "reason": "UNKNOWN_OP"}
             except (json.JSONDecodeError, AttributeError):
                 resp = {"status": "ERROR", "reason": "BAD_JSON"}
+            die = resp.pop("_die", False)
             f.write((json.dumps(resp) + "\n").encode())
             f.flush()
+            if die:                           # ETAPE 4 : panne APRES la reponse
+                bank._die("AFTER_REPLY")
 
 
 def main():
@@ -157,9 +193,15 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=9000)
     ap.add_argument("--journal", default="journal.jsonl")
+    ap.add_argument("--crash-at", choices=CRASH_POINTS, default=None,
+                    help="simuler une panne brutale a ce point")
+    ap.add_argument("--crash-id", default=None,
+                    help="ne planter que sur ce identifiant de transaction")
     args = ap.parse_args()
 
-    bank = Bank(args.journal)
+    bank = Bank(args.journal, args.crash_at, args.crash_id)
+    if args.crash_at:
+        print(f"Panne programmee : {args.crash_at} (id = {args.crash_id or 'premier nouveau virement'})", flush=True)
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     srv.bind((args.host, args.port))
