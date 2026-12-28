@@ -21,6 +21,7 @@ server.py      serveur TCP + journal + reprise + points d'arrêt (--crash-at)
 client.py      client de test (send / balances / concurrent) -> history.jsonl
 checker.py     contrôleur indépendant (7 règles + audit d'un identifiant)
 scenarios.py   scénarios automatisés avec résultats annoncés avant lancement
+gui.py         interface graphique simple (tkinter) qui pilote server/client/checker
 logs/          journaux et rapports produits par scenarios.py
 ```
 
@@ -45,6 +46,18 @@ python checker.py --audit TX_001             # chronologie d'un identifiant
 ```
 
 Les comptes de départ sont `A = 100` et `B = 50` (constante `INITIAL_BALANCES` dans `server.py`).
+
+## Interface graphique (facultative)
+
+```
+python gui.py
+```
+
+Fenêtre unique (tkinter, déjà inclus avec Python) : démarrer ou tuer le serveur, choisir un point de panne
+(`--crash-at`), envoyer un virement ou **renvoyer la même demande**, voir les soldes, le **journal en direct**,
+l'historique du client et le rapport du contrôleur (bouton « Auditer l'identifiant »). L'interface ne contient
+aucune logique bancaire : elle lance `server.py`, `client.py` et `checker.py`. Un envoi sans réponse y est
+affiché « résultat inconnu, pas un échec ». Le texte d'aide dans la fenêtre rappelle le cas du sujet pas à pas.
 
 ## Reproduire la démonstration (exemple de test)
 
