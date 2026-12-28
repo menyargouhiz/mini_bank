@@ -1,0 +1,4 @@
+# fichiers vivants du serveur et du client (les journaux de demonstration sont dans logs/)
+/journal.jsonl
+/history.jsonl
+__pycache__/

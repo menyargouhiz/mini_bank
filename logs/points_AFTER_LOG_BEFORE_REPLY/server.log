@@ -1,0 +1,9 @@
+
+--- lancement : server.py --crash-at AFTER_LOG_BEFORE_REPLY --crash-id TX_001 ---
+Panne programmee : AFTER_LOG_BEFORE_REPLY (id = TX_001)
+Serveur pret sur 127.0.0.1:9200, journal = C:\Users\PC\Desktop\security_project\logs\points_AFTER_LOG_BEFORE_REPLY\journal.jsonl
+*** PANNE SIMULEE au point AFTER_LOG_BEFORE_REPLY ***
+
+--- lancement : server.py  ---
+Reprise : 3 enregistrements relus, soldes = {'A': 80, 'B': 70}
+Serveur pret sur 127.0.0.1:9200, journal = C:\Users\PC\Desktop\security_project\logs\points_AFTER_LOG_BEFORE_REPLY\journal.jsonl

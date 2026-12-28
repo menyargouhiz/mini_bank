@@ -1,0 +1,16 @@
+=== POINT D'ARRET AFTER_REPLY ===
+ATTENDU : client = RESPONSE ; etat de TX_001 dans le journal apres la panne = complete ; relance replayed = True ; soldes finaux A=80, B=70 ; 1 seule ligne TX_001.
+  [OK]    TX_000 (autre identifiant) traite normalement
+  client : REPONSE {'id': 'TX_001', 'status': 'OK', 'balances': {'A': 80, 'B': 70}, 'replayed': False}
+  [OK]    resultat cote client = RESPONSE
+  [OK]    le serveur s'est arrete brutalement
+  [OK]    etat de TX_001 dans le journal = complete
+  relance : REPONSE {'id': 'TX_001', 'status': 'OK', 'balances': {'A': 80, 'B': 70}, 'replayed': True} (relance : resultat deja enregistre)
+  [OK]    relance : replayed = True
+  [OK]    soldes finaux A=80, B=70
+  [OK]    une seule ligne TX_001 au journal
+  controleur : 7 regles PASS, 0 FAIL
+  [OK]    le controleur independant valide toutes les regles
+
+RESULTAT DU SCENARIO 'points_AFTER_REPLY' : aucun ecart avec les annonces
+Traces : logs/points_AFTER_REPLY/

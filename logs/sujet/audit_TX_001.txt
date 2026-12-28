@@ -1,0 +1,10 @@
+=== Audit de TX_001 ===
+Historique du client :
+  tentative 1 : A->B 30  =>  AUCUNE REPONSE (ConnectionResetError)
+  tentative 2 : A->B 30  =>  reponse OK (replayed)
+  tentative 3 : A->B 35  =>  reponse REJECTED (ID_CONFLICT)
+Journal du serveur :
+  seq 2 : A->B 30  statut OK  soldes apres {'A': 70, 'B': 80}
+Conclusion :
+  Le virement a ete traite par le serveur (seq 2, statut OK).
+  Avant sa premiere reponse, le client a eu 1 tentative(s) sans reponse alors que l'effet etait deja au journal : l'absence de reponse ne prouve PAS un echec.

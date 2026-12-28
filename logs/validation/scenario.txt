@@ -1,0 +1,54 @@
+=== CAS DE VALIDATION : relance de TX_A PENDANT qu'un autre virement (TX_B) arrive ===
+Depart : A=100, B=50. TX_A = A->B 30 (le serveur plante avant de repondre). TX_B = B->A 10.
+
+ATTENDU :
+  - TX_A : effet au journal malgre le silence du serveur (A=70, B=80) ;
+  - apres redemarrage, relance de TX_A et envoi de TX_B SIMULTANES :
+      TX_A -> replayed=true avec le resultat enregistre (A=70, B=80), TX_B -> OK replayed=false ;
+  - soldes finaux A=80, B=70 quel que soit l'ordre ; controleur 7/7 PASS.
+
+  client : PAS DE REPONSE (ConnectionResetError) -> RESULTAT INCONNU, pas un echec : le virement a peut-etre eu lieu. Il faut renvoyer le MEME identifiant.
+  [OK]    TX_A : aucune reponse
+  [OK]    TX_A est pourtant au journal (A=70, B=80)
+
+--- Redemarrage ; deux clients en meme temps ---
+  relance TX_A : REPONSE {'id': 'TX_A', 'status': 'OK', 'balances': {'A': 70, 'B': 80}, 'replayed': True} (relance : resultat deja enregistre)
+  nouveau TX_B : REPONSE {'id': 'TX_B', 'status': 'OK', 'balances': {'A': 80, 'B': 70}, 'replayed': False}
+  [OK]    TX_A : replayed=true, resultat enregistre A=70, B=80
+  [OK]    TX_B : OK, replayed=false
+  [OK]    soldes finaux A=80, B=70
+
+[PASS] R1 Journal bien forme (INIT, sequence continue)
+        3 enregistrements, 2 virements
+[PASS] R2 Unicite des debits (un identifiant = au plus un effet)
+        2 identifiants distincts au journal
+[PASS] R3 Chaque effet du journal est rattache a une demande
+        2/2 effets rattaches
+[PASS] R4 Soldes finaux recalcules et coherents
+        soldes recalcules depuis INIT : {'A': 80, 'B': 70} | identiques a ceux du serveur
+[PASS] R5 Conservation du total
+        total initial 150, total final 150
+[PASS] R6 Conflits d'identifiant correctement refuses
+        0 identifiant(s) reutilise(s) avec d'autres donnees, 0 refus ID_CONFLICT
+[PASS] R7 Reponses recues coherentes avec le journal
+        3 tentatives examinees
+
+INFO Tentatives sans reponse : 1 | non envoyees : 0
+  TX_A tentative n°1 (ConnectionResetError) -> EFFET PRESENT au journal (seq 2, statut OK)
+
+RESULTAT GLOBAL : TOUTES LES REGLES PASSENT
+  [OK]    le controleur independant valide toutes les regles
+
+--- Audit de TX_A ---
+=== Audit de TX_A ===
+Historique du client :
+  tentative 1 : A->B 30  =>  AUCUNE REPONSE (ConnectionResetError)
+  tentative 2 : A->B 30  =>  reponse OK (replayed)
+Journal du serveur :
+  seq 2 : A->B 30  statut OK  soldes apres {'A': 70, 'B': 80}
+Conclusion :
+  Le virement a ete traite par le serveur (seq 2, statut OK).
+  Avant sa premiere reponse, le client a eu 1 tentative(s) sans reponse alors que l'effet etait deja au journal : l'absence de reponse ne prouve PAS un echec.
+
+RESULTAT DU SCENARIO 'validation' : aucun ecart avec les annonces
+Traces : logs/validation/

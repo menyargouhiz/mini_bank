@@ -1,0 +1,19 @@
+[PASS] R1 Journal bien forme (INIT, sequence continue)
+        2 enregistrements, 1 virements
+[PASS] R2 Unicite des debits (un identifiant = au plus un effet)
+        1 identifiants distincts au journal
+[PASS] R3 Chaque effet du journal est rattache a une demande
+        1/1 effets rattaches
+[PASS] R4 Soldes finaux recalcules et coherents
+        soldes recalcules depuis INIT : {'A': 70, 'B': 80} | identiques a ceux du serveur
+[PASS] R5 Conservation du total
+        total initial 150, total final 150
+[PASS] R6 Conflits d'identifiant correctement refuses
+        1 identifiant(s) reutilise(s) avec d'autres donnees, 1 refus ID_CONFLICT
+[PASS] R7 Reponses recues coherentes avec le journal
+        3 tentatives examinees
+
+INFO Tentatives sans reponse : 1 | non envoyees : 0
+  TX_001 tentative n°1 (ConnectionResetError) -> EFFET PRESENT au journal (seq 2, statut OK)
+
+RESULTAT GLOBAL : TOUTES LES REGLES PASSENT

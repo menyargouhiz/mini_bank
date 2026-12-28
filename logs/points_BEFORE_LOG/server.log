@@ -1,0 +1,9 @@
+
+--- lancement : server.py --crash-at BEFORE_LOG --crash-id TX_001 ---
+Panne programmee : BEFORE_LOG (id = TX_001)
+Serveur pret sur 127.0.0.1:9200, journal = C:\Users\PC\Desktop\security_project\logs\points_BEFORE_LOG\journal.jsonl
+*** PANNE SIMULEE au point BEFORE_LOG ***
+
+--- lancement : server.py  ---
+Reprise : 2 enregistrements relus, soldes = {'A': 110, 'B': 40}
+Serveur pret sur 127.0.0.1:9200, journal = C:\Users\PC\Desktop\security_project\logs\points_BEFORE_LOG\journal.jsonl

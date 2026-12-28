@@ -1,0 +1,63 @@
+=== SCENARIO DU SUJET : panne apres l'enregistrement, avant la reponse ===
+Depart : A = 100, B = 50. Virement TX_001 de 30 de A vers B.
+
+RESULTATS ATTENDUS (annonces avant lancement) :
+  1. Le serveur plante apres le journal : le client ne recoit RIEN.
+  2. Pourtant TX_001 est au journal (seq 2) avec soldes A=70, B=80.   [observation : ligne seq 2]
+  3. Apres redemarrage, meme demande -> OK, replayed=true, A=70, B=80 (pas de 2e debit).
+  4. Meme identifiant avec 35 -> REJECTED / ID_CONFLICT, soldes inchanges.
+  5. Une seule ligne TX_001 au journal ; le controleur valide les 7 regles.
+
+--- Lancement : serveur avec panne programmee, premier envoi ---
+  client : PAS DE REPONSE (ConnectionResetError) -> RESULTAT INCONNU, pas un echec : le virement a peut-etre eu lieu. Il faut renvoyer le MEME identifiant.
+  [OK]    le client n'a recu aucune reponse
+  [OK]    le serveur s'est arrete brutalement (code 1)
+  [OK]    TX_001 est au journal a seq 2 alors que le client n'a rien recu
+  [OK]    soldes enregistres : A=70, B=80
+
+--- Redemarrage sans panne, relance identique ---
+  client : REPONSE {'id': 'TX_001', 'status': 'OK', 'balances': {'A': 70, 'B': 80}, 'replayed': True} (relance : resultat deja enregistre)
+  [OK]    relance : OK, replayed=true, A=70, B=80
+
+--- Meme identifiant, montant 35 ---
+  client : REPONSE {'id': 'TX_001', 'status': 'REJECTED', 'reason': 'ID_CONFLICT'}
+  [OK]    refus ID_CONFLICT
+  [OK]    soldes inchanges A=70, B=80
+  [OK]    une seule ligne TX_001 au journal
+
+--- Controleur independant ---
+[PASS] R1 Journal bien forme (INIT, sequence continue)
+        2 enregistrements, 1 virements
+[PASS] R2 Unicite des debits (un identifiant = au plus un effet)
+        1 identifiants distincts au journal
+[PASS] R3 Chaque effet du journal est rattache a une demande
+        1/1 effets rattaches
+[PASS] R4 Soldes finaux recalcules et coherents
+        soldes recalcules depuis INIT : {'A': 70, 'B': 80} | identiques a ceux du serveur
+[PASS] R5 Conservation du total
+        total initial 150, total final 150
+[PASS] R6 Conflits d'identifiant correctement refuses
+        1 identifiant(s) reutilise(s) avec d'autres donnees, 1 refus ID_CONFLICT
+[PASS] R7 Reponses recues coherentes avec le journal
+        3 tentatives examinees
+
+INFO Tentatives sans reponse : 1 | non envoyees : 0
+  TX_001 tentative n°1 (ConnectionResetError) -> EFFET PRESENT au journal (seq 2, statut OK)
+
+RESULTAT GLOBAL : TOUTES LES REGLES PASSENT
+  [OK]    le controleur independant valide toutes les regles
+
+--- Audit de TX_001 ---
+=== Audit de TX_001 ===
+Historique du client :
+  tentative 1 : A->B 30  =>  AUCUNE REPONSE (ConnectionResetError)
+  tentative 2 : A->B 30  =>  reponse OK (replayed)
+  tentative 3 : A->B 35  =>  reponse REJECTED (ID_CONFLICT)
+Journal du serveur :
+  seq 2 : A->B 30  statut OK  soldes apres {'A': 70, 'B': 80}
+Conclusion :
+  Le virement a ete traite par le serveur (seq 2, statut OK).
+  Avant sa premiere reponse, le client a eu 1 tentative(s) sans reponse alors que l'effet etait deja au journal : l'absence de reponse ne prouve PAS un echec.
+
+RESULTAT DU SCENARIO 'sujet' : aucun ecart avec les annonces
+Traces : logs/sujet/

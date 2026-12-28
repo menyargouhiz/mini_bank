@@ -1,0 +1,38 @@
+=== CONCURRENCE : 20 threads x 10 virements, 40 % de relances, puis kill -9 ===
+ATTENDU : total conserve (150) ; chaque identifiant a au plus une ligne au journal ;
+          apres kill -9 et redemarrage, les soldes sont EXACTEMENT les memes ; controleur : 7/7 PASS.
+
+276 tentatives en 0.27 s (20 threads, graine 7)
+  traites (replayed=false) : 200
+  relances (replayed=true) : 76
+  sans reponse / non envoye: 0
+  soldes avant {'A': 100, 'B': 50} (total 150)
+  soldes apres {'A': 44, 'B': 106} (total 150)
+  conservation du total    : OK
+  [OK]    conservation du total constatee par le client
+  [OK]    aucun identifiant en double au journal
+
+--- kill -9 puis redemarrage ---
+  [OK]    soldes identiques apres reprise {'A': 44, 'B': 106}
+[PASS] R1 Journal bien forme (INIT, sequence continue)
+        201 enregistrements, 200 virements
+[PASS] R2 Unicite des debits (un identifiant = au plus un effet)
+        200 identifiants distincts au journal
+[PASS] R3 Chaque effet du journal est rattache a une demande
+        200/200 effets rattaches
+[PASS] R4 Soldes finaux recalcules et coherents
+        soldes recalcules depuis INIT : {'A': 44, 'B': 106} | identiques a ceux du serveur
+[PASS] R5 Conservation du total
+        total initial 150, total final 150
+[PASS] R6 Conflits d'identifiant correctement refuses
+        0 identifiant(s) reutilise(s) avec d'autres donnees, 0 refus ID_CONFLICT
+[PASS] R7 Reponses recues coherentes avec le journal
+        276 tentatives examinees
+
+INFO Tentatives sans reponse : 0 | non envoyees : 0
+
+RESULTAT GLOBAL : TOUTES LES REGLES PASSENT
+  [OK]    le controleur independant valide toutes les regles
+
+RESULTAT DU SCENARIO 'concurrence' : aucun ecart avec les annonces
+Traces : logs/concurrence/

@@ -1,0 +1,7 @@
+
+--- lancement : server.py  ---
+Serveur pret sur 127.0.0.1:9200, journal = C:\Users\PC\Desktop\security_project\logs\concurrence\journal.jsonl
+
+--- lancement : server.py  ---
+Reprise : 201 enregistrements relus, soldes = {'A': 44, 'B': 106}
+Serveur pret sur 127.0.0.1:9200, journal = C:\Users\PC\Desktop\security_project\logs\concurrence\journal.jsonl

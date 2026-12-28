@@ -1,0 +1,16 @@
+=== POINT D'ARRET BEFORE_LOG ===
+ATTENDU : client = NO_RESPONSE ; etat de TX_001 dans le journal apres la panne = absent ; relance replayed = False ; soldes finaux A=80, B=70 ; 1 seule ligne TX_001.
+  [OK]    TX_000 (autre identifiant) traite normalement
+  client : PAS DE REPONSE (ConnectionResetError) -> RESULTAT INCONNU, pas un echec : le virement a peut-etre eu lieu. Il faut renvoyer le MEME identifiant.
+  [OK]    resultat cote client = NO_RESPONSE
+  [OK]    le serveur s'est arrete brutalement
+  [OK]    etat de TX_001 dans le journal = absent
+  relance : REPONSE {'id': 'TX_001', 'status': 'OK', 'balances': {'A': 80, 'B': 70}, 'replayed': False}
+  [OK]    relance : replayed = False
+  [OK]    soldes finaux A=80, B=70
+  [OK]    une seule ligne TX_001 au journal
+  controleur : 7 regles PASS, 0 FAIL
+  [OK]    le controleur independant valide toutes les regles
+
+RESULTAT DU SCENARIO 'points_BEFORE_LOG' : aucun ecart avec les annonces
+Traces : logs/points_BEFORE_LOG/

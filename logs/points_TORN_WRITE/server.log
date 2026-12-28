@@ -1,0 +1,10 @@
+
+--- lancement : server.py --crash-at TORN_WRITE --crash-id TX_001 ---
+Panne programmee : TORN_WRITE (id = TX_001)
+Serveur pret sur 127.0.0.1:9200, journal = C:\Users\PC\Desktop\security_project\logs\points_TORN_WRITE\journal.jsonl
+*** PANNE SIMULEE au point TORN_WRITE ***
+
+--- lancement : server.py  ---
+Reprise : 84 octets incomplets supprimes en fin de journal
+Reprise : 2 enregistrements relus, soldes = {'A': 110, 'B': 40}
+Serveur pret sur 127.0.0.1:9200, journal = C:\Users\PC\Desktop\security_project\logs\points_TORN_WRITE\journal.jsonl
