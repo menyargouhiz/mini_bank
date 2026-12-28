@@ -1,7 +1,7 @@
 # P3 — Transaction fantôme : mini-banque TCP fiable
 
 Sécurité informatique — 3LI ESSTHS 2026/2027 — Responsable de cours : Ala Eddine KHARRAT
-Auteur(e) : **[Votre nom]** — travail individuel
+Auteure : Menyar Gouhiz — travail individuel
 
 ## Sujet
 
@@ -163,7 +163,24 @@ donc `NO_RESPONSE` (résultat inconnu) et jamais « échec ».
 
 ## Aide extérieure
 
-Un assistant d'IA (Claude, Anthropic) a été utilisé pour discuter de l'architecture et générer, étape par
-étape, les premières versions du code, des tests et de ce README. **[À adapter à la réalité : indiquer ce que
-vous avez écrit, modifié ou vérifié vous-même.]** Tout le code a été relu, exécuté et testé par l'auteur(e),
-qui peut en expliquer chaque partie.
+## Aide extérieure
+
+**Outil d'IA utilisé :** Claude (Anthropic), un assistant conversationnel, pendant tout le projet.
+
+**Ce que l'IA a fourni :**
+- la proposition d'architecture : journal en ajout seul avec `fsync`, idempotence par identifiant,
+  reprise par relecture du journal, points d'arrêt simulés, contrôleur indépendant ;
+- les premières versions du code de `server.py`, `client.py`, `checker.py`, `scenarios.py` et `gui.py` ;
+- une première version de ce README et du plan de la vidéo ;
+- des explications des notions du sujet (idempotence, durabilité, reprise après panne).
+
+**Ce que j'ai fait moi-même :**
+- le choix du sujet P3 et la décision d'ajouter une interface graphique simple ;
+- l'exécution et le test de chaque étape sur ma machine (Windows, VS Code) : lancement du serveur,
+  du client et du contrôleur, vérification du cas du sujet (panne avant la réponse, relance identique,
+  même identifiant avec le montant 35) ;
+- la génération des journaux du dossier `logs/` avec `python scenarios.py all` ;
+- la création du dépôt Git et GitHub, et la réalisation de la vidéo.
+
+Le code que je rends a été exécuté sur ma machine. J'en assume la responsabilité et je peux expliquer
+son fonctionnement.
