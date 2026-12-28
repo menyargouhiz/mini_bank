@@ -5,7 +5,7 @@
 [PASS] R3 Chaque effet du journal est rattache a une demande
         200/200 effets rattaches
 [PASS] R4 Soldes finaux recalcules et coherents
-        soldes recalcules depuis INIT : {'A': 44, 'B': 106} | identiques a ceux du serveur
+        soldes recalcules depuis INIT : {'A': 17, 'B': 133} | identiques a ceux du serveur
 [PASS] R5 Conservation du total
         total initial 150, total final 150
 [PASS] R6 Conflits d'identifiant correctement refuses
